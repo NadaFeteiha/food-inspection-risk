@@ -1,0 +1,101 @@
+{
+  "selected_model": "Random forest",
+  "validation_2025": {
+    "Random": {
+      "PR-AUC": 0.3088,
+      "ROC-AUC": 0.5,
+      "Unsat rate in top 10%": 0.3088,
+      "Found in first 100": 30.8836,
+      "Extra vs random per 100": 0.0
+    },
+    "Same as last": {
+      "PR-AUC": 0.4173,
+      "ROC-AUC": 0.6367,
+      "Unsat rate in top 10%": 0.5201,
+      "Found in first 100": 52.104,
+      "Extra vs random per 100": 21.2204
+    },
+    "Past-failure rule": {
+      "PR-AUC": 0.4842,
+      "ROC-AUC": 0.6848,
+      "Unsat rate in top 10%": 0.6271,
+      "Found in first 100": 62.968,
+      "Extra vs random per 100": 32.0844
+    },
+    "Logistic regression": {
+      "PR-AUC": 0.5565,
+      "ROC-AUC": 0.7326,
+      "Unsat rate in top 10%": 0.679,
+      "Found in first 100": 84.0,
+      "Extra vs random per 100": 53.1164
+    },
+    "Random forest": {
+      "PR-AUC": 0.5602,
+      "ROC-AUC": 0.7351,
+      "Unsat rate in top 10%": 0.6974,
+      "Found in first 100": 79.0,
+      "Extra vs random per 100": 48.1164
+    },
+    "Gradient boosting": {
+      "PR-AUC": 0.5586,
+      "ROC-AUC": 0.7355,
+      "Unsat rate in top 10%": 0.6836,
+      "Found in first 100": 83.0,
+      "Extra vs random per 100": 52.1164
+    }
+  },
+  "test_2026": {
+    "Random": {
+      "PR-AUC": 0.2824,
+      "ROC-AUC": 0.5,
+      "Unsat rate in top 10%": 0.2824,
+      "Found in first 100": 28.2396,
+      "Extra vs random per 100": 0.0
+    },
+    "Same as last": {
+      "PR-AUC": 0.4123,
+      "ROC-AUC": 0.6634,
+      "Unsat rate in top 10%": 0.5159,
+      "Found in first 100": 51.224,
+      "Extra vs random per 100": 22.9844
+    },
+    "Past-failure rule": {
+      "PR-AUC": 0.5119,
+      "ROC-AUC": 0.7212,
+      "Unsat rate in top 10%": 0.6705,
+      "Found in first 100": 68.964,
+      "Extra vs random per 100": 40.7244
+    },
+    "Random forest": {
+      "PR-AUC": 0.5857,
+      "ROC-AUC": 0.7635,
+      "Unsat rate in top 10%": 0.7287,
+      "Found in first 100": 87.0,
+      "Extra vs random per 100": 58.7604
+    }
+  },
+  "test_no_history": {
+    "has history": {
+      "n": 10449,
+      "unsat rate": 0.2896,
+      "Same as last PR-AUC": 0.4136,
+      "Same as last top-10% rate": 0.5167,
+      "Past-failure rule PR-AUC": 0.5279,
+      "Past-failure rule top-10% rate": 0.6836,
+      "Random forest PR-AUC": 0.6028,
+      "Random forest top-10% rate": 0.7474
+    },
+    "no history": {
+      "n": 1304,
+      "unsat rate": 0.2247,
+      "Same as last PR-AUC": 0.2247,
+      "Same as last top-10% rate": 0.2252,
+      "Past-failure rule PR-AUC": 0.2247,
+      "Past-failure rule top-10% rate": 0.2252,
+      "Random forest PR-AUC": 0.3273,
+      "Random forest top-10% rate": 0.3817
+    }
+  },
+  "test_cohort_size": 11753,
+  "test_unsat_rate": 0.2824
+}

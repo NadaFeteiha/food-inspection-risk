@@ -1,0 +1,117 @@
+{
+  "frozen_at_utc": "2026-12-16T23:35:35+00:00",
+  "selected_model": "Random forest",
+  "hyperparameters": {
+    "min_samples_leaf": 20,
+    "max_features": "sqrt",
+    "max_depth": 14
+  },
+  "selection_rule": "highest PR-AUC on the 2025 validation cohort",
+  "numeric_features": [
+    "has_history",
+    "n_prior_routine",
+    "n_prior_unsat",
+    "past_unsat_share",
+    "last_result_unsat",
+    "last_score",
+    "mean_score_last3",
+    "max_score",
+    "mean_red_points",
+    "mean_blue_points",
+    "n_red_violations",
+    "unsat_last_365d",
+    "n_return_inspections",
+    "n_educational_inspections",
+    "n_closures",
+    "days_since_last_visit",
+    "days_since_last_routine",
+    "days_since_first_seen",
+    "viol_3400",
+    "viol_0600",
+    "viol_2110",
+    "viol_4100",
+    "viol_2120",
+    "viol_3300",
+    "viol_4200",
+    "viol_1400",
+    "viol_0200",
+    "viol_4300"
+  ],
+  "categorical_features": [
+    "classification",
+    "seating_range",
+    "risk_category",
+    "city",
+    "zip_code"
+  ],
+  "violation_codes": [
+    "3400",
+    "0600",
+    "2110",
+    "4100",
+    "2120",
+    "3300",
+    "4200",
+    "1400",
+    "0200",
+    "4300"
+  ],
+  "baselines": [
+    "Random order",
+    "Same as last",
+    "Past-failure rule (share of past Unsatisfactory; no history = training rate)"
+  ],
+  "ranking_rules": {
+    "scoring_date": "2026-01-01",
+    "cohort": "establishments with a routine Satisfactory/Unsatisfactory inspection in 2026",
+    "target": "result of first routine inspection in 2026 (same-day records: Unsatisfactory if either)",
+    "visit_budget": 100,
+    "top_share": 0.1,
+    "rule_ties": "average of 500 random tie-breaks"
+  },
+  "final_fit": "selected configuration refit on 2022-2025 cohorts, then scored once on 2026",
+  "validation_2025": {
+    "Random": {
+      "PR-AUC": 0.3088,
+      "ROC-AUC": 0.5,
+      "Unsat rate in top 10%": 0.3088,
+      "Found in first 100": 30.8836,
+      "Extra vs random per 100": 0.0
+    },
+    "Same as last": {
+      "PR-AUC": 0.4173,
+      "ROC-AUC": 0.6367,
+      "Unsat rate in top 10%": 0.5201,
+      "Found in first 100": 52.104,
+      "Extra vs random per 100": 21.2204
+    },
+    "Past-failure rule": {
+      "PR-AUC": 0.4842,
+      "ROC-AUC": 0.6848,
+      "Unsat rate in top 10%": 0.6271,
+      "Found in first 100": 62.968,
+      "Extra vs random per 100": 32.0844
+    },
+    "Logistic regression": {
+      "PR-AUC": 0.5565,
+      "ROC-AUC": 0.7326,
+      "Unsat rate in top 10%": 0.679,
+      "Found in first 100": 84.0,
+      "Extra vs random per 100": 53.1164
+    },
+    "Random forest": {
+      "PR-AUC": 0.5602,
+      "ROC-AUC": 0.7351,
+      "Unsat rate in top 10%": 0.6974,
+      "Found in first 100": 79.0,
+      "Extra vs random per 100": 48.1164
+    },
+    "Gradient boosting": {
+      "PR-AUC": 0.5586,
+      "ROC-AUC": 0.7355,
+      "Unsat rate in top 10%": 0.6836,
+      "Found in first 100": 83.0,
+      "Extra vs random per 100": 52.1164
+    }
+  }
+}
