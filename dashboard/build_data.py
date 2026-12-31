@@ -16,7 +16,9 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from src.features import build_cohort, build_inspections, clean_rows, load_raw, violation_code_counts
+from src.features import (
+    CATEGORICAL_FEATURES, PIPELINE_INPUTS, add_violation_codes, build_cohort, build_inspections, clean_rows, load_raw,
+)
 
 OUT = ROOT / "dashboard" / "data"
 RAW_FILE = ROOT / "data/raw/food_inspections_2026-12-16.csv.gz"
@@ -71,13 +73,12 @@ def main() -> None:
     report = json.loads((ROOT / "reports/results.json").read_text())
 
     rows = clean_rows(load_raw(RAW_FILE))
-    inspections = build_inspections(rows)
-    codes = violation_code_counts(rows, frozen["violation_codes"])
-    cohort = build_cohort(inspections, "2026-01-01", "2027-01-01", codes)
+    inspections = add_violation_codes(build_inspections(rows), rows, frozen["violation_codes"])
+    cohort = build_cohort(inspections, "2026-01-01", "2027-01-01")
 
     model = joblib.load(MODEL_FILE)
-    features = frozen["numeric_features"] + frozen["categorical_features"]
-    cohort["score"] = model.predict_proba(cohort[features])[:, 1]
+    cohort = cohort.join(model["history"].transform(cohort[PIPELINE_INPUTS]).drop(columns=CATEGORICAL_FEATURES))
+    cohort["score"] = model.predict_proba(cohort[PIPELINE_INPUTS])[:, 1]
     target = cohort["target"].to_numpy()
 
     # Establishments with no history get the 2022-2025 rate, as in the notebook.

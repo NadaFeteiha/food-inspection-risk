@@ -4,13 +4,19 @@ The main rule: a feature for an establishment may only use inspections
 dated strictly BEFORE the scoring date. The scoring date is the day the
 inspection manager would see the ranking (January 1 of each year here).
 
-Pipeline of functions:
+Steps:
     load_raw -> clean_rows -> build_inspections -> build_cohort
+
+``build_cohort`` gives the rows to rank and their targets. ``HistoryFeatures``
+is the first step of the scikit-learn Pipeline and turns those rows into
+model features.
 """
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.utils.validation import check_is_fitted
 
 TARGET_RESULTS = ("Satisfactory", "Unsatisfactory")
 
@@ -40,6 +46,7 @@ NUMERIC_FEATURES = [
     "days_since_first_seen",
 ]
 CATEGORICAL_FEATURES = ["classification", "seating_range", "risk_category", "city", "zip_code"]
+PIPELINE_INPUTS = ["business_id", "scoring_date"] + CATEGORICAL_FEATURES
 
 
 # ---------------------------------------------------------------------------
@@ -108,13 +115,21 @@ def build_inspections(rows: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-def violation_code_counts(rows: pd.DataFrame, codes: list[str]) -> pd.DataFrame:
-    """Per inspection: 1 if the inspection cited each violation code."""
-    sub = rows[rows["violation_code"].isin(codes)]
-    tab = pd.crosstab(sub["inspection_serial_num"], sub["violation_code"]).clip(upper=1)
-    tab = tab.reindex(columns=codes, fill_value=0)
-    tab.columns = [f"viol_{c}" for c in codes]
-    return tab
+def add_violation_codes(
+    inspections: pd.DataFrame, rows: pd.DataFrame, codes: list[str]
+) -> pd.DataFrame:
+    """Add one 0/1 column per violation code: was it cited in the inspection?"""
+    cited = rows[rows["violation_code"].isin(codes)]
+    table = pd.crosstab(cited["inspection_serial_num"], cited["violation_code"]).clip(upper=1)
+    table = table.reindex(columns=codes, fill_value=0).add_prefix("viol_")
+    out = inspections.join(table, on="inspection_serial_num")
+    out[table.columns] = out[table.columns].fillna(0).astype(int)
+    return out
+
+
+def violation_columns(inspections: pd.DataFrame) -> list[str]:
+    """Names of the violation-code columns added by ``add_violation_codes``."""
+    return [c for c in inspections.columns if c.startswith("viol_")]
 
 
 # ---------------------------------------------------------------------------
@@ -124,7 +139,6 @@ def history_features(
     inspections: pd.DataFrame,
     scoring_date: str | pd.Timestamp,
     business_ids,
-    code_table: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """History features for each business, using only inspections dated
     strictly before ``scoring_date``.
@@ -140,12 +154,12 @@ def history_features(
 
     out = pd.DataFrame(index=ids)
     by_all = hist.groupby("business_id")
-    out["n_return_inspections"] = by_all["inspection_type"].apply(
-        lambda t: (t == "Return Inspection").sum()
-    )
-    out["n_educational_inspections"] = by_all["inspection_type"].apply(
-        lambda t: (t == "Educational Inspection").sum()
-    )
+    types = hist.groupby(["inspection_type", "business_id"]).size()
+    for column, kind in [
+        ("n_return_inspections", "Return Inspection"),
+        ("n_educational_inspections", "Educational Inspection"),
+    ]:
+        out[column] = types[types.index.get_level_values(0) == kind].droplevel(0)
     out["n_closures"] = by_all["closed"].sum()
     out["days_since_last_visit"] = (s - by_all["inspection_date"].max()).dt.days
     out["days_since_first_seen"] = (s - by_all["inspection_date"].min()).dt.days
@@ -173,22 +187,60 @@ def history_features(
     out["last_score"] = last["score"]
     out["mean_score_last3"] = days.groupby("business_id").tail(3).groupby("business_id")["score"].mean()
 
-    if code_table is not None:
-        ct = code_table.reindex(rt["inspection_serial_num"]).fillna(0)
-        ct.index = rt["business_id"].values
-        ct = ct.groupby(level=0).sum()
-        for c in code_table.columns:
-            out[c] = ct[c] if len(ct) else np.nan
+    codes = violation_columns(inspections)
+    if codes:
+        out = out.join(by_rt[codes].sum())
 
     # Counts are 0 (not missing) for businesses without history
     count_cols = [
         "n_prior_routine", "n_prior_unsat", "n_red_violations", "unsat_last_365d",
         "n_return_inspections", "n_educational_inspections", "n_closures",
-    ] + ([c for c in code_table.columns] if code_table is not None else [])
+    ] + codes
     out[count_cols] = out[count_cols].fillna(0)
     out["has_history"] = (out["n_prior_routine"] > 0).astype(int)
     out["past_unsat_share"] = out["n_prior_unsat"] / out["n_prior_routine"].replace(0, np.nan)
     return out
+
+
+class HistoryFeatures(TransformerMixin, BaseEstimator):
+    """Pipeline step that builds the history features for each row.
+
+    The input has one row per establishment and scoring date, with the columns
+    in ``PIPELINE_INPUTS``. Each row only uses inspections dated before its own
+    scoring date, so cross-validation folds cannot see later results.
+
+    Parameters
+    ----------
+    inspections : DataFrame
+        One row per inspection (``build_inspections``). It is saved with the
+        pipeline. To score a later date, pass newer records with
+        ``pipeline.set_params(history__inspections=...)``.
+    """
+
+    def __init__(self, inspections: pd.DataFrame):
+        self.inspections = inspections
+
+    def fit(self, X: pd.DataFrame, y=None) -> "HistoryFeatures":
+        """Set the output columns. Nothing is learned from the target."""
+        self.n_features_in_ = X.shape[1]
+        self.feature_names_in_ = np.asarray(X.columns, dtype=object)
+        self.numeric_ = NUMERIC_FEATURES + violation_columns(self.inspections)
+        return self
+
+    def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        """Return the history and profile features, in the same row order as X."""
+        check_is_fitted(self)
+        parts = []
+        for date, group in X.groupby("scoring_date"):
+            history = history_features(self.inspections, date, group["business_id"])
+            part = history.reindex(group["business_id"])[self.numeric_]
+            parts.append(part.set_axis(group.index))
+        return pd.concat(parts).loc[X.index].join(X[CATEGORICAL_FEATURES])
+
+    def get_feature_names_out(self, input_features=None) -> np.ndarray:
+        """Names of the output columns."""
+        check_is_fitted(self)
+        return np.asarray(self.numeric_ + CATEGORICAL_FEATURES, dtype=object)
 
 
 # ---------------------------------------------------------------------------
@@ -198,7 +250,6 @@ def build_cohort(
     inspections: pd.DataFrame,
     scoring_date: str | pd.Timestamp,
     end_date: str | pd.Timestamp,
-    code_table: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """One row per establishment whose next routine inspection (with a
     Satisfactory/Unsatisfactory result) falls in [scoring_date, end_date).
@@ -207,6 +258,7 @@ def build_cohort(
     records share that first day, the visit counts as Unsatisfactory when
     either record is. Profile columns (type, seating, risk category,
     location) are registration attributes taken from that visit's record.
+    History features are not here: ``HistoryFeatures`` builds them.
     """
     s, e = pd.Timestamp(scoring_date), pd.Timestamp(end_date)
     window = inspections[
@@ -216,13 +268,11 @@ def build_cohort(
     ]
     first_day = window.groupby("business_id")["inspection_date"].transform("min")
     nxt = window[window["inspection_date"] == first_day]
-    target = nxt.groupby("business_id").agg(
+    cohort = nxt.groupby("business_id").agg(
         target=("unsat", "max"),
         visit_date=("inspection_date", "first"),
         n_records_that_day=("inspection_serial_num", "size"),
         **{c: (c, "first") for c in CATEGORICAL_FEATURES},
     )
-    feats = history_features(inspections, s, target.index, code_table)
-    cohort = target.join(feats)
     cohort.insert(0, "scoring_date", s)
     return cohort.reset_index()
