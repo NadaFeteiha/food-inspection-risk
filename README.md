@@ -35,6 +35,9 @@ tests/
   test_features.py                         hand-checked tests (multi-visit, no history, same-day records)
 models/
   final_pipeline.joblib                    fitted scikit-learn Pipeline (preprocessing + random forest)
+dashboard/
+  app.py, charts.py                        Streamlit dashboard with the 2026 results
+  build_data.py                            prepares the summary files in dashboard/data/
 reports/
   frozen_choices.json                      choices written before the 2026 test was opened
   results.json                             validation and test metrics
@@ -48,6 +51,15 @@ pip install -r requirements.txt
 pytest -q                                   # history-feature tests
 jupyter notebook notebooks/food_inspection_risk_mvp.ipynb   # Run All (about 3 minutes)
 ```
+
+To open the dashboard:
+
+```bash
+pip install -r dashboard/requirements.txt
+streamlit run dashboard/app.py
+```
+
+The dashboard reads the summary files in `dashboard/data/`. Run `python dashboard/build_data.py` to rebuild them from the raw data and the saved model.
 
 ## Method in short
 
