@@ -3,7 +3,7 @@
 Source: King County Open Data, "Food Establishment Inspection Data"
 (dataset r878-4sxa), https://data.kingcounty.gov/d/r878-4sxa
 
-The repository already includes the export used for the MVP
+The repository already includes the export used in this project
 (data/raw/food_inspections_2026-12-16.csv.gz). Run this script only to get
 a newer copy:  python data/download_data.py
 """
