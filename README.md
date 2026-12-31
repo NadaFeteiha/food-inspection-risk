@@ -4,6 +4,8 @@ Capstone project: rank King County food establishments by their risk of an **Uns
 
 **Guiding question:** with the same 100 visits, which ranking finds more Unsatisfactory establishments?
 
+**Dashboard:** [https://nadafeteiha.streamlit.app/](https://nadafeteiha.streamlit.app/)
+
 ## MVP results (2026 test, run once after freezing choices)
 
 Cohort: 11,753 establishments with a routine inspection in 2026 (data through Dec 15, 2026), scored on 2026-01-01 using only earlier inspections. 28.2% were Unsatisfactory at their next routine inspection.
@@ -52,7 +54,7 @@ pytest -q                                   # history-feature tests
 jupyter notebook notebooks/food_inspection_risk_mvp.ipynb   # Run All (about 3 minutes)
 ```
 
-To open the dashboard:
+To run the dashboard on your computer:
 
 ```bash
 pip install -r dashboard/requirements.txt
